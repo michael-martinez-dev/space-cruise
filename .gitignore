@@ -8,3 +8,4 @@ android/app/.cxx/
 android/app/build/
 *.keystore
 *.jks
+*:Zone.Identifier
