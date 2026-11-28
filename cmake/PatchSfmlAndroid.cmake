@@ -1,0 +1,15 @@
+# SFML 3.1 conflates ACTION_CANCEL with TouchEnded. Keep its ABI unchanged and
+# forward a reserved impossible pointer ID so our adapter can clear input.
+set(path "${sfml_SOURCE_DIR}/src/SFML/Window/Android/WindowImplAndroid.cpp")
+file(READ "${path}" source)
+set(old "                case AMOTION_EVENT_ACTION_POINTER_UP:\n                case AMOTION_EVENT_ACTION_UP:\n                case AMOTION_EVENT_ACTION_CANCEL:")
+set(new "                case AMOTION_EVENT_ACTION_CANCEL:\n                {\n                    states.touchEvents.clear();\n                    forwardEvent(Event::TouchEnded{~0u, {0, 0}}); // SpaceCruise cancellation sentinel\n                    handled = 1;\n                    break;\n                }\n\n                case AMOTION_EVENT_ACTION_POINTER_UP:\n                case AMOTION_EVENT_ACTION_UP:")
+string(FIND "${source}" "SpaceCruise cancellation sentinel" patched)
+if(patched EQUAL -1)
+ string(FIND "${source}" "${old}" position)
+ if(position EQUAL -1)
+  message(FATAL_ERROR "Pinned SFML Android cancellation patch no longer applies")
+ endif()
+ string(REPLACE "${old}" "${new}" source "${source}")
+ file(WRITE "${path}" "${source}")
+endif()
