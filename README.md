@@ -1,66 +1,39 @@
-# Space Cruise
+# Space Cruise MVP 2
 
-Space Cruise is an immersive, space-themed 2D game where players navigate a spacecraft through an endlessly evolving universe. Set against a backdrop of procedurally generated star systems and cosmic challenges, the game combines elements of exploration, strategy, and skillful navigation.
+An offline endless survival game: steer past asteroids, collect fuel from planets,
+and choose how fast to fly. Higher speed earns points faster; the minimum speed
+rises with score. Three lives. Local best score. Quick replay.
 
-## Key Features
+C++20 / SFML 3.1.0, Windows, Linux and portrait Android. Implementation candidate:
+**physical-phone, native Windows, clean-install and release acceptance gates remain
+open**. See [progress](docs/PROGRESS.md), [bug register](docs/BUGS.md) and
+[build instructions](docs/BUILD.md).
 
-- **Endless Space Exploration:** Discover new star systems and navigate through unique obstacles in a procedurally generated universe.
-- **Resource Management:** Collect fuel and materials from planets critical for survival.
-- **Dynamic Challenges:** Face unexpected space phenomena like asteroids, black holes, and more.
+Desktop arrows steer/change speed; Space pauses/resumes; Enter plays/resumes;
+R restarts from pause/game over; M returns to menu; Escape pauses or navigates back.
+Mouse/touch buttons operate all menus. Android: left/right swipes change heading
+one step, up/down change speed. Tap II to pause. Back pauses/navigates; Resume is
+explicit after returning from the background.
 
-## Installation
-
-### Prerequisites
-
-- SFML (Simple and Fast Multimedia Library)
-  ```bash
-  # ubuntu
-  sudo apt-get install libsfml-dev
-  ```
-- A C++17 compatible compiler
-- CMake (optional, for build automation)
-
-### Building the Game
-
-1. **Clone the Repository:**
+```sh
+cmake --preset desktop
+cmake --build --preset desktop
+ctest --preset desktop
+./build/desktop/space-cruise
 ```
-git clone https://github.com/michael-martinez-dev/SpaceCruise.git
-cd SpaceCruiser
-```
-
-
-2. **Compile the Source Code:**
-- **With CMake:**
-  ```
-  cmake .
-  make
-  ```
-- **Manual Compilation:**
-  ```
-  g++ -o SpaceCruiser src/*.cpp -lsfml-graphics -lsfml-window -lsfml-system -Iinclude
-  ```
-
-3. **Run the Game:**
-```
-./location/of/project/bin/<version>/SpaceCruiser
+or use the Makefile
+```sh
+make deps # (assuming Debian-based)
+# then
+make build
+./build/desktop/space-cruise
+# or 
+make run
 ```
 
-## Controls
+[Android build, installation and device checklist](docs/ANDROID.md) ·
+[architecture decisions](docs/ARCHITECTURE.md) · [release procedure](docs/RELEASE.md).
 
-- **Left Arrow Key:** Rotate the spacecraft counter-clockwise.
-- **Right Arrow Key:** Rotate the spacecraft clockwise.
-- **Up Arrow Key:** Speed up
-- **Down Arrow Key:** Slow Down
-
-## Contributing
-
-Contributions to Space Cruiser are warmly welcomed. Feel free to report bugs, discuss new features, or submit pull requests. Every contribution is valued and helps improve the game.
-
-## License
-
-Space Cruiser is open source and licensed under the [MIT License](LICENSE).
-
-## Acknowledgments
-
-- Thanks to the SFML team for providing an excellent graphics library.
-- icons by [Icons8](icons.com)
+Current tuning: speed cap 42. The Jupiter-like planet grants 25 fuel; Saturn-like planet grants
+10 and is slightly more common (55% of fuel planets). Both are single-use and cap
+fuel at 100.

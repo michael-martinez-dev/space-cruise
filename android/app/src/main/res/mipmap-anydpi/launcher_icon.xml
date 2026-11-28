@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="rectangle"><size android:width="108dp" android:height="108dp"/><solid android:color="@color/space_black"/></shape></item>
+    <item android:width="64dp" android:height="64dp" android:gravity="center" android:drawable="@drawable/icon" />
+</layer-list>

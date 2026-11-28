@@ -1,0 +1,78 @@
+name: Candidate artifacts (no publication)
+on:
+  workflow_dispatch:
+    inputs:
+      sign_android:
+        description: Build a release APK using the existing protected signing identity
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+  signed-android:
+    if: inputs.sign_android
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment: release-candidate
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.0.12077973' 'cmake;3.31.6'
+      - name: Decode existing identity privately
+        shell: bash
+        env:
+          KEYSTORE_DATA: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_DATA"
+          umask 077
+          printf '%s' "$KEYSTORE_DATA" | base64 --decode > "$RUNNER_TEMP/cruise.keystore"
+      - name: Build signed candidate
+        working-directory: android
+        run: ./gradlew :app:assembleRelease
+        env:
+          SC_KEYSTORE: ${{ runner.temp }}/cruise.keystore
+          SC_STORE_PASSWORD: ${{ secrets.SC_STORE_PASSWORD }}
+          SC_KEY_ALIAS: ${{ secrets.SC_KEY_ALIAS }}
+          SC_KEY_PASSWORD: ${{ secrets.SC_KEY_PASSWORD }}
+      - name: Verify signature
+        run: python tools/verify_apk.py android/app/build/outputs/apk/release/app-release.apk --sdk "$ANDROID_HOME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpaceCruise-0.2.0-Android-release-signed
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+      - name: Remove temporary identity
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/cruise.keystore"
+  inventory:
+    if: always() && needs.verify.result == 'success' && (needs.signed-android.result == 'success' || needs.signed-android.result == 'skipped')
+    needs: [verify, signed-android]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: candidate
+          pattern: SpaceCruise-*
+      - name: Write checksums and source receipt
+        run: |
+          python - <<'PY'
+          import hashlib, os, pathlib, shutil
+          root=pathlib.Path('candidate')
+          files=sorted(p for p in root.rglob('*') if p.is_file())
+          (root/'SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+str(p.relative_to(root))+'\n' for p in files))
+          (root/'SOURCE_COMMIT').write_text(os.environ['GITHUB_SHA']+'\n')
+          shutil.copy('docs/RELEASE_NOTES.md',root/'RELEASE_NOTES.md')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpaceCruise-0.2.0-rc1-review
+          path: candidate/
+          if-no-files-found: error

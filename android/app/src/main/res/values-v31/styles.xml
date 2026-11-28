@@ -1,0 +1,11 @@
+<resources>
+    <style name="SpaceCruiseLaunch" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/space_black</item>
+        <item name="android:statusBarColor">@color/space_black</item>
+        <item name="android:navigationBarColor">@color/space_black</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowSplashScreenBackground">@color/space_black</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/space_black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_rocket</item>
+    </style>
+</resources>

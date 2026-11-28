@@ -1,71 +1,54 @@
-#ifndef GAME_HPP
-#define GAME_HPP
-
-#include "rocketship.hpp"
-#include "star.hpp"
-#include "spaceobject.hpp"
-#include "eventlistener.hpp"
-#include "event.hpp"
-
-#include <SFML/Graphics/Color.hpp>
-#include <memory>
-#include <vector>
-#include <chrono>
-#include <random>
-
-#include <SFML/Graphics/RenderWindow.hpp>
-#include <SFML/Graphics/Text.hpp>
-
-
-class Game : public EventListener {
-  private:
-    sf::RenderWindow window;
-    sf::Font font;
-    std::unique_ptr<Rocketship> rocket;
-    std::vector<sf::Text> preGameMsgs;
-    std::vector<Star> stars;
-    std::mt19937 rng;
-    std::uniform_real_distribution<float> distX;
-    std::uniform_real_distribution<float> distSpeed;
-    std::chrono::steady_clock::time_point lastFrameTime;
-    std::vector<std::unique_ptr<SpaceObject>> spaceObjects;
-    sf::Text *popupText = NULL;
-    sf::Sprite *popupImage = NULL;
-    float timeSinceLastSpaceObject;
-    float timeSinceLastFuelDecrease;
-    float timeSincePopupStart;
-    int score;
-    bool rocketHit;
-    bool play = true;
-    bool quit = false;
-    bool displayPopupText = false;
-    bool isPaused = false;
-
-    void initializePreGame(std::vector<std::string> preGameMsgs);
-    void initializeStars();
-    void update();
-    void renderPreGame();
-    void render();
-    void renderStars();
-    void renderSpaceObjects();
-    void renderStats();
-    void renderPostGame();
-    void handleEvents();
-    void addRandomSpaceObject();
-    bool shouldAddNewSpaceObject();
-    void popup(std::string msg, sf::Color color, sf::Vector2f position);
-    void popup(sf::Sprite sprite, sf::Color color, sf::Vector2f position);
-    void togglePause();
+#pragma once
+#include "cruise/input.hpp"
+#include "cruise/model.hpp"
+#include "cruise/save.hpp"
+#include "resourcemanager.hpp"
+#include <SFML/Graphics.hpp>
+#include <optional>
+struct LaunchOptions {
+    unsigned seed = 1;
+    bool smoke = false;
+    std::filesystem::path screenshots;
+    std::optional<std::filesystem::path> save;
+};
+class Game {
+    struct Button {
+        std::string label;
+        sf::FloatRect bounds;
+        cruise::Command action;
+        bool setting = false;
+    };
+    LaunchOptions options_;
+    cruise::Model model_;
+    cruise::Clock simulation_;
+    cruise::Gesture gesture_;
+    cruise::Store store_;
+    cruise::Save save_;
+    ResourceManager assets_;
+    sf::Font font_;
+    sf::RenderWindow window_;
+    sf::Clock frame_, uptime_;
+    std::vector<Button> buttons_;
+    std::optional<std::size_t> pressed_;
+    std::string saveError_;
+    double visualTime_{};
+    float density_ = 1;
+    bool focused_ = true;
+    void checkpoint();
+    void send(cruise::Command command);
+    void events();
+    void layout();
+    void draw();
+    void text(const std::string &label, float x, float y, unsigned size,
+              sf::Color color = sf::Color::White, bool centered = false);
+    void box(sf::FloatRect rect, sf::Color color);
+    std::optional<std::size_t> hit(cruise::Vec pixel) const;
+    std::optional<cruise::Vec> world(cruise::Vec pixel) const;
+    void press(cruise::Vec pixel);
+    void release(cruise::Vec pixel);
+    void sprite(const std::string &asset, cruise::Vec position, float diameter, float rotation = 0);
 
   public:
-    Game();
-    void init();
-    void run();
-    void onEvent(const Event& event) override;
-    ~Game() {
-      free(this->popupText);
-      free(this->popupImage);
-    };
+    explicit Game(LaunchOptions options = {});
+    int run();
 };
-
-#endif
