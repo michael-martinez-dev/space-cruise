@@ -1,23 +1,17 @@
-#ifndef RESOURSEMANAGER_HPP
-#define RESOURSEMANAGER_HPP
-
+#pragma once
+#include <SFML/Graphics.hpp>
+#include <filesystem>
 #include <map>
-#include <stdexcept>
-#include <SFML/Graphics/Texture.hpp>
 #include <string>
-
-
 class ResourceManager {
-private:
-    static ResourceManager* resourceManager;
-    ResourceManager() {};
-    std::map<std::string, sf::Texture> textures;
-    
-public:
-    ResourceManager(const ResourceManager&) = delete;
-    ResourceManager& operator=(const ResourceManager&) = delete;
-    static ResourceManager* getInstance();
-    sf::Texture& getTexture(const std::string& filename);
-};
+    std::filesystem::path root_;
+    std::map<std::string, sf::Texture> textures_;
 
-#endif // RESOURSEMANAGER_HPP
+  public:
+    explicit ResourceManager(std::filesystem::path root) : root_(std::move(root)) {}
+    sf::Texture &getTexture(const std::string &name);
+    std::filesystem::path path(const std::string &name) const {
+        return root_ / name;
+    }
+};
+std::filesystem::path assetRoot();
