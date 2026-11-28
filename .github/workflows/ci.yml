@@ -1,0 +1,88 @@
+name: Verify
+on: [push, pull_request, workflow_dispatch, workflow_call]
+permissions:
+  contents: read
+jobs:
+  model:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: seanmiddleditch/gha-setup-ninja@v5
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - run: cmake --preset headless
+      - run: cmake --build --preset headless
+      - run: ctest --preset headless
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: model-failure-${{ runner.os }}
+          path: build/headless/Testing/Temporary/
+          if-no-files-found: warn
+  sanitizers:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake --preset sanitize
+      - run: cmake --build --preset sanitize
+      - run: ctest --preset sanitize
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: seanmiddleditch/gha-setup-ninja@v5
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxrandr-dev libxcursor-dev libxi-dev libudev-dev libfreetype-dev libharfbuzz-dev libgl1-mesa-dev libegl1-mesa-dev xvfb
+      - run: cmake --preset release
+      - run: cmake --build --preset release --parallel 4
+      - run: ctest --preset release
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a build/release/space-cruise --smoke --seed 42 --save build/smoke.save --screenshots build/screenshots
+      - run: python tools/package.py --build build/release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpaceCruise-0.2.0-${{ runner.os }}-candidate
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/*.sha256
+          if-no-files-found: error
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.0.12077973' 'cmake;3.31.6'
+      - run: ./gradlew :app:assembleDebug
+        working-directory: android
+      - run: python tools/verify_apk.py android/app/build/outputs/apk/debug/app-debug.apk --sdk "$ANDROID_HOME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpaceCruise-0.2.0-Android-debug-device-test
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+  analysis:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install --break-system-packages clang-format==23.1.5 clang-tidy==23.1.4
+      - run: clang-format --dry-run --Werror include/*.hpp include/cruise/*.hpp src/*.cpp tests/*.cpp
+      - run: cmake --preset headless
+      - run: clang-tidy -p build/headless src/model.cpp src/input.cpp src/save.cpp

@@ -1,2 +1,10 @@
-bin/*
-.idea/*
+/build*/
+/bin/
+/dist/
+*.user
+android/.gradle/
+android/local.properties
+android/app/.cxx/
+android/app/build/
+*.keystore
+*.jks

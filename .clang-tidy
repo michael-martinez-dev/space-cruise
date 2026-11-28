@@ -1,0 +1,3 @@
+Checks: '-*,clang-analyzer-*,bugprone-integer-division,bugprone-use-after-move,bugprone-virtual-near-miss,performance-unnecessary-copy-initialization,modernize-use-override'
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*(include/cruise|include/game|include/resourcemanager).*'
